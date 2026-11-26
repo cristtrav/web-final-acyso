@@ -14,7 +14,8 @@ La página tiene dos pantallas:
 
 Todos los alumnos usan la misma **IP pública: `24.152.40.30`**.
 
-Cada alumno tiene asignados **su propio puerto SSH, su propio puerto HTTP, su usuario y su contraseña**.
+Cada alumno tiene asignados **su propio puerto SSH, su propio puerto HTTP, su usuario, su contraseña
+y el nombre de dominio que debe crear en No-IP**.
 Estos datos están en el siguiente documento:
 
 **[Usuarios, contraseñas y puertos por alumno (Google Sheets)](https://docs.google.com/spreadsheets/d/13Ro8UWIsQmJkRaazsV0QGnt91H6dOeHlJsW9FzFtzu8/edit?usp=sharing)**
@@ -23,13 +24,20 @@ Estos datos están en el siguiente documento:
 |----------------|------------------------------------------------|-------------------------------|
 | IP pública     | SSH, `scp` y navegador                         | `24.152.40.30` (igual para todos) |
 | `PUERTO_SSH`   | Conexión por SSH y copia con `scp`             | Según el documento            |
-| `PUERTO_HTTP`  | Dirección de la página en el navegador         | Según el documento            |
+| `PUERTO_HTTP`  | Navegador, **solo** al entrar por la IP pública | Según el documento            |
 | `usuario`      | Usuario del sistema para entrar por SSH        | Según el documento            |
 | Contraseña     | Se escribe cuando SSH la pide                  | Según el documento            |
+| `DOMINIO`      | Dominio a crear en No-IP (paso 12)             | Según el documento            |
 
 > Los puertos de cada alumno se redirigen a los puertos estándar **dentro** de su servidor
 > (22 para SSH y 80 para HTTP). Por eso, dentro del servidor, Apache sigue escuchando en el puerto 80
 > y no hace falta cambiar su configuración.
+
+> **La página se puede abrir de dos formas:**
+> - Con la **IP pública**, indicando su puerto HTTP: `http://24.152.40.30:PUERTO_HTTP/` (ej.: `http://24.152.40.30:8001/`).
+> - Con su **dominio** (paso 12), **sin puerto**, por HTTP o HTTPS: `http://DOMINIO/` o `https://DOMINIO/`
+>   (ej.: `https://alumno01.ddns.net/`). Un proxy inverso recibe las peticiones a los dominios en los
+>   puertos estándar (80 y 443) y las envía al servidor de cada alumno.
 
 ## Estructura del proyecto
 
@@ -66,7 +74,7 @@ Base de datos: `examen_acyso`, con una sola tabla:
 ## Pasos para levantar la página en Ubuntu 24.04
 
 > Los comandos marcados con `$` se ejecutan **en el servidor**, después de conectarse por SSH.
-> Reemplace `usuario`, `PUERTO_SSH` y `PUERTO_HTTP` por sus propios datos
+> Reemplace `usuario`, `PUERTO_SSH`, `PUERTO_HTTP` y `DOMINIO` por sus propios datos
 > (ver [Datos de acceso de cada alumno](#datos-de-acceso-de-cada-alumno)).
 
 ### 1. Conectarse al servidor por SSH
@@ -311,6 +319,60 @@ $ sudo cp -r public/. /var/www/html/
 > **No** vuelva a copiar `config.php` a `/var/www/`: reemplazaría el archivo configurado y se perdería la contraseña.
 > Si necesita cambiar la contraseña del usuario `web`, edite directamente `sudo nano /var/www/config.php` (paso 9).
 
+### 12. Crear un dominio en No-IP y vincularlo a la IP pública
+
+Para que la página se pueda abrir con un nombre en lugar de la IP, cada alumno crea un dominio
+gratuito en [noip.com](https://www.noip.com/) que apunte a `24.152.40.30`.
+
+> **Importante:** el **nombre de dominio exacto** que debe usar cada alumno está en el
+> [documento de acceso](https://docs.google.com/spreadsheets/d/13Ro8UWIsQmJkRaazsV0QGnt91H6dOeHlJsW9FzFtzu8/edit?usp=sharing).
+> Use ese nombre tal cual figura, sin cambiarlo. En los ejemplos se usa `DOMINIO`.
+
+Este paso se hace **desde el navegador de la computadora local**, no en el servidor:
+
+1. Entrar a [noip.com](https://www.noip.com/) y crear una cuenta gratuita (**Sign Up**).
+   Confirmar la cuenta con el correo que envía No-IP.
+2. Iniciar sesión e ir a **Dynamic DNS → No-IP Hostnames → Create Hostname**.
+3. Completar el formulario:
+   - **Hostname**: la primera parte del nombre de dominio del documento.
+   - **Domain**: el dominio que figura en el documento (por ejemplo, `ddns.net`).
+   - **Record Type**: `DNS Host (A)`.
+   - **IPv4 Address**: `24.152.40.30`.
+4. Presionar **Create Hostname**.
+
+Verificar desde la computadora local que el dominio ya responde con la IP pública (puede tardar unos minutos):
+
+```bash
+nslookup DOMINIO
+```
+
+Debe mostrar `Address: 24.152.40.30`. Luego abrir en el navegador, **sin indicar puerto**:
+
+```
+http://DOMINIO/
+https://DOMINIO/
+```
+
+Por ejemplo: `http://alumno01.ddns.net/` o `https://alumno01.ddns.net/`
+
+> **¿Por qué con el dominio no se pone el puerto?** En la IP pública hay un **proxy inverso** que recibe
+> las peticiones en los puertos estándar (80 para HTTP y 443 para HTTPS). Según el dominio pedido, el proxy
+> envía la petición al servidor de cada alumno. Por eso el dominio debe ser **exactamente** el del
+> documento: si el nombre es distinto, el proxy no sabe a qué servidor enviarla.
+
+**Resumen de cómo acceder a la página:**
+
+| Acceso          | Dirección                          | ¿Lleva puerto?            | Ejemplo                        |
+|-----------------|------------------------------------|---------------------------|--------------------------------|
+| Con el dominio  | `http://DOMINIO/` o `https://DOMINIO/` | **No** (puertos estándar) | `https://alumno01.ddns.net/`   |
+| Con la IP pública | `http://24.152.40.30:PUERTO_HTTP/` | **Sí**, su `PUERTO_HTTP`  | `http://24.152.40.30:8001/`    |
+
+> El proxy inverso solo atiende la página web. Para **SSH** el puerto sigue siendo obligatorio, aunque se
+> use el dominio: `ssh -p PUERTO_SSH usuario@DOMINIO`.
+
+> En la cuenta gratuita, No-IP envía cada 30 días un correo para **confirmar** el dominio.
+> Si no se confirma, el dominio se desactiva.
+
 ---
 
 ## Solución de problemas
@@ -331,6 +393,8 @@ Otros problemas:
 |---------|---------------------------|
 | Se ve la página "Apache2 Ubuntu Default Page" | No se copió el contenido de `public/` a `/var/www/html` (paso 8). |
 | La página no abre desde afuera, pero `curl localhost` funciona | Revisar que la dirección incluya su `PUERTO_HTTP` (`http://24.152.40.30:PUERTO_HTTP/`) y que el puerto 80 esté permitido en `ufw` (paso 4). |
+| `nslookup DOMINIO` no devuelve `24.152.40.30` | Esperar unos minutos; si sigue igual, revisar en No-IP que el nombre coincida con el del documento y que la IP sea `24.152.40.30` (paso 12). |
+| La página abre con la IP y el puerto, pero no con el dominio | Revisar que el dominio creado en No-IP sea **exactamente** el del documento (el proxy inverso no reconoce otros nombres) y que se acceda **sin puerto**: `http://DOMINIO/` (paso 12). |
 | `ssh` responde *Connection refused* o *Connection timed out* | Falta `-p PUERTO_SSH` o el puerto es incorrecto: revisar el [documento de acceso](https://docs.google.com/spreadsheets/d/13Ro8UWIsQmJkRaazsV0QGnt91H6dOeHlJsW9FzFtzu8/edit?usp=sharing). |
 | Se perdió la conexión SSH después de `ufw enable` | No se ejecutó `sudo ufw allow OpenSSH` antes de activar el firewall (paso 4). Avisar al docente. |
 | `CREATE USER` falla con *Your password does not satisfy the current policy requirements* | MySQL tiene activada la validación de contraseñas: usar una más larga, con mayúsculas, minúsculas, números y símbolos. |
