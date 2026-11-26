@@ -10,6 +10,27 @@ La página tiene dos pantallas:
 - **Inicio (`index.html`)**: HTML puro con la información de la asignatura y los logotipos de la institución. Se ve siempre, aunque PHP o MySQL no funcionen. Mediante JavaScript consulta `alumno.php` para mostrar los datos del estudiante (nombres y apellidos, acerca de mí) y del servidor, e indica si la información está incompleta o **qué es lo que está fallando** (PHP, configuración, conexión a la Base de Datos, etc.).
 - **Actualizar info (`actualizar.php`)**: formulario para guardar los datos del estudiante en la base de datos.
 
+## Datos de acceso de cada alumno
+
+Todos los alumnos usan la misma **IP pública: `24.152.40.30`**.
+
+Cada alumno tiene asignados **su propio puerto SSH, su propio puerto HTTP, su usuario y su contraseña**.
+Estos datos están en el siguiente documento:
+
+**[Usuarios, contraseñas y puertos por alumno (Google Sheets)](https://docs.google.com/spreadsheets/d/13Ro8UWIsQmJkRaazsV0QGnt91H6dOeHlJsW9FzFtzu8/edit?usp=sharing)**
+
+| Dato           | Dónde se usa                                   | Valor                         |
+|----------------|------------------------------------------------|-------------------------------|
+| IP pública     | SSH, `scp` y navegador                         | `24.152.40.30` (igual para todos) |
+| `PUERTO_SSH`   | Conexión por SSH y copia con `scp`             | Según el documento            |
+| `PUERTO_HTTP`  | Dirección de la página en el navegador         | Según el documento            |
+| `usuario`      | Usuario del sistema para entrar por SSH        | Según el documento            |
+| Contraseña     | Se escribe cuando SSH la pide                  | Según el documento            |
+
+> Los puertos de cada alumno se redirigen a los puertos estándar **dentro** de su servidor
+> (22 para SSH y 80 para HTTP). Por eso, dentro del servidor, Apache sigue escuchando en el puerto 80
+> y no hace falta cambiar su configuración.
+
 ## Estructura del proyecto
 
 ```
@@ -45,24 +66,25 @@ Base de datos: `examen_acyso`, con una sola tabla:
 ## Pasos para levantar la página en Ubuntu 24.04
 
 > Los comandos marcados con `$` se ejecutan **en el servidor**, después de conectarse por SSH.
-> Reemplace `usuario` e `IP_DEL_SERVIDOR` por los datos de su VPS.
+> Reemplace `usuario`, `PUERTO_SSH` y `PUERTO_HTTP` por sus propios datos
+> (ver [Datos de acceso de cada alumno](#datos-de-acceso-de-cada-alumno)).
 
 ### 1. Conectarse al servidor por SSH
 
-Desde la computadora local:
+Desde la computadora local, indicando su puerto SSH con `-p`:
 
 ```bash
-ssh usuario@IP_DEL_SERVIDOR
+ssh -p PUERTO_SSH usuario@24.152.40.30
 ```
 
-Si el proveedor entrega una clave privada (archivo `.pem` o similar):
+Por ejemplo, si su puerto SSH es `2201` y su usuario es `alumno01`:
 
 ```bash
-chmod 600 ruta/a/la/clave.pem
-ssh -i ruta/a/la/clave.pem usuario@IP_DEL_SERVIDOR
+ssh -p 2201 alumno01@24.152.40.30
 ```
 
-(`ssh` rechaza la clave si otros usuarios pueden leerla; por eso el `chmod 600`.)
+La primera vez, SSH pregunta si confía en el servidor (*Are you sure you want to continue connecting?*):
+responder `yes`. Luego escribir la contraseña (no se ve mientras se escribe; es normal).
 
 ### 2. Actualizar el sistema
 
@@ -102,10 +124,9 @@ $ sudo ufw status
 ```
 
 `ufw enable` advierte que puede cortar las conexiones SSH: responder `y` (SSH ya quedó permitido).
-El perfil `OpenSSH` abre el puerto 22; si su VPS usa SSH en otro puerto, permitirlo antes con
-`sudo ufw allow PUERTO/tcp`.
-
-Si el proveedor del VPS tiene su propio firewall (grupos de seguridad, reglas de red, etc.), habilite allí también el puerto **80/TCP**.
+El perfil `OpenSSH` abre el puerto 22 y el perfil `Apache` el puerto 80, que son los puertos
+**dentro** del servidor. No hace falta abrir en `ufw` su `PUERTO_SSH` ni su `PUERTO_HTTP`: esos se
+usan solo desde afuera y se redirigen a 22 y 80.
 
 ### 5. Copiar el proyecto al servidor
 
@@ -119,10 +140,10 @@ $ git clone URL_DEL_REPOSITORIO web-final-acyso
 **Opción B — con `scp`** (desde la computadora local, no desde el servidor):
 
 ```bash
-scp -r web-final-acyso usuario@IP_DEL_SERVIDOR:~/
+scp -P PUERTO_SSH -r web-final-acyso usuario@24.152.40.30:~/
 ```
 
-(Si se conecta con una clave privada: `scp -i ruta/a/la/clave.pem -r web-final-acyso usuario@IP_DEL_SERVIDOR:~/`)
+(Atención: en `scp` el puerto se indica con **`-P` mayúscula**, a diferencia de `ssh`, que usa `-p` minúscula.)
 
 En ambos casos el proyecto queda en `~/web-final-acyso` dentro del servidor.
 
@@ -266,11 +287,15 @@ $ curl http://localhost/alumno.php
 El primero debe responder `HTTP/1.1 200 OK` y el segundo un texto JSON que empieza con
 `{"php":true,"error":null,...`. Si `error` no es `null`, ver la sección *Solución de problemas*.
 
-Luego abrir en el navegador:
+(Dentro del servidor se usa `localhost` sin puerto, porque Apache escucha en el 80.)
+
+Luego abrir en el navegador, desde la computadora local, con su puerto HTTP:
 
 ```
-http://IP_DEL_SERVIDOR/
+http://24.152.40.30:PUERTO_HTTP/
 ```
+
+Por ejemplo, si su puerto HTTP es `8001`: `http://24.152.40.30:8001/`
 
 La página de inicio debe mostrar la insignia **"Información incompleta"**. Presionar **Actualizar info**,
 completar el formulario y guardar: al volver al inicio debe aparecer **"Información completa"** con sus datos.
@@ -305,7 +330,9 @@ Otros problemas:
 | Síntoma | Causa probable / solución |
 |---------|---------------------------|
 | Se ve la página "Apache2 Ubuntu Default Page" | No se copió el contenido de `public/` a `/var/www/html` (paso 8). |
-| La página no abre desde afuera, pero `curl localhost` funciona | Puerto 80 bloqueado por `ufw` o por el firewall del proveedor (paso 4). |
+| La página no abre desde afuera, pero `curl localhost` funciona | Revisar que la dirección incluya su `PUERTO_HTTP` (`http://24.152.40.30:PUERTO_HTTP/`) y que el puerto 80 esté permitido en `ufw` (paso 4). |
+| `ssh` responde *Connection refused* o *Connection timed out* | Falta `-p PUERTO_SSH` o el puerto es incorrecto: revisar el [documento de acceso](https://docs.google.com/spreadsheets/d/13Ro8UWIsQmJkRaazsV0QGnt91H6dOeHlJsW9FzFtzu8/edit?usp=sharing). |
+| Se perdió la conexión SSH después de `ufw enable` | No se ejecutó `sudo ufw allow OpenSSH` antes de activar el firewall (paso 4). Avisar al docente. |
 | `CREATE USER` falla con *Your password does not satisfy the current policy requirements* | MySQL tiene activada la validación de contraseñas: usar una más larga, con mayúsculas, minúsculas, números y símbolos. |
 | `CREATE USER` falla con *Operation CREATE USER failed for 'web'@'localhost'* | El usuario ya existe. Para cambiarle la contraseña usar `ALTER USER` (paso 7). |
 | `mysql -u web -p` responde *Access denied for user 'web'@'localhost'* | Contraseña incorrecta o el usuario no existe: revisar con `sudo mysql -e "SELECT user, host FROM mysql.user;"`. |
