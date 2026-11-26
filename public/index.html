@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inicio · Examen Final ACySO</title>
+    <meta name="description" content="Examen final de Arquitectura de Computadoras y Sistemas Operativos — SNPP">
+    <link rel="stylesheet" href="css/estilos.css">
+    <script src="js/inicio.js" defer></script>
+</head>
+<body>
+<header class="institucional">
+    <div class="contenedor institucional__fila">
+        <img class="logo logo--snpp" src="logos/logo-snpp.jpg"
+             alt="Logotipo del Servicio Nacional de Promoción Profesional (SNPP)">
+        <div class="institucional__texto">
+            <strong>Servicio Nacional de Promoción Profesional</strong>
+            <span>Instituto Tecnológico Superior</span>
+        </div>
+        <img class="logo logo--its" src="logos/logo-its.png"
+             alt="Logotipo del Instituto Tecnológico Superior (ITS)">
+    </div>
+    <div class="franja" aria-hidden="true"></div>
+</header>
+
+<main class="contenedor">
+    <section class="portada">
+        <p class="etiqueta">Examen final · 2026</p>
+        <h1>Arquitectura de Computadoras y Sistemas&nbsp;Operativos</h1>
+        <p class="portada__carrera">Técnico Superior en Programación de Aplicaciones Informáticas</p>
+        <p class="portada__descripcion">
+            Esta página forma parte del examen final de la asignatura. El estudiante debe
+            desplegarla en un servidor VPS con Ubuntu, conectándose por SSH e instalando
+            Apache, PHP y MySQL.
+        </p>
+    </section>
+
+    <div id="aviso-guardado" class="aviso aviso--ok" role="status" hidden>
+        La información del estudiante se guardó correctamente.
+    </div>
+
+    <div class="grilla">
+        <section class="tarjeta" aria-labelledby="titulo-asignatura">
+            <h2 id="titulo-asignatura">Información de la asignatura</h2>
+            <dl class="datos">
+                <div>
+                    <dt>Asignatura</dt>
+                    <dd>Arquitectura de Computadoras y Sistemas Operativos</dd>
+                </div>
+                <div>
+                    <dt>Carrera</dt>
+                    <dd>Técnico Superior en Programación de Aplicaciones Informáticas</dd>
+                </div>
+                <div>
+                    <dt>Institución</dt>
+                    <dd>Servicio Nacional de Promoción Profesional (SNPP) — Instituto Tecnológico Superior</dd>
+                </div>
+                <div>
+                    <dt>Evaluación</dt>
+                    <dd>Examen final práctico: despliegue de una aplicación web en un VPS mediante SSH</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="tarjeta alumno" aria-labelledby="titulo-alumno" aria-live="polite">
+            <div class="tarjeta__cabecera">
+                <h2 id="titulo-alumno">Información del estudiante</h2>
+                <span id="estado" class="estado estado--cargando">Verificando…</span>
+            </div>
+
+            <div id="aviso-alumno" class="aviso" hidden></div>
+            <noscript>
+                <div class="aviso aviso--pendiente">
+                    Active JavaScript en el navegador para ver la información del estudiante.
+                </div>
+            </noscript>
+
+            <div class="alumno__perfil">
+                <div id="avatar" class="avatar" aria-hidden="true">?</div>
+                <dl class="datos">
+                    <div>
+                        <dt>Nombres y apellidos</dt>
+                        <dd id="nombre"><span class="vacio">Cargando…</span></dd>
+                    </div>
+                    <div>
+                        <dt>Acerca de mí</dt>
+                        <dd id="acerca" class="texto-multilinea"><span class="vacio">Cargando…</span></dd>
+                    </div>
+                </dl>
+            </div>
+
+            <a id="boton-actualizar" class="boton" href="actualizar.php">Actualizar info</a>
+        </section>
+    </div>
+
+    <section class="tarjeta servidor" aria-labelledby="titulo-servidor">
+        <h2 id="titulo-servidor">Servidor donde se ejecuta esta página</h2>
+        <dl class="servidor__lista">
+            <div><dt>Equipo (hostname)</dt><dd id="srv-hostname">—</dd></div>
+            <div><dt>Sistema operativo</dt><dd id="srv-so">—</dd></div>
+            <div><dt>Servidor web</dt><dd id="srv-web">—</dd></div>
+            <div><dt>PHP</dt><dd id="srv-php">—</dd></div>
+            <div><dt>Base de datos</dt><dd id="srv-bd">—</dd></div>
+        </dl>
+    </section>
+</main>
+
+<footer class="pie">
+    <div class="contenedor">
+        <p>Servicio Nacional de Promoción Profesional · Instituto Tecnológico Superior</p>
+        <p>Arquitectura de Computadoras y Sistemas Operativos — Examen final 2026</p>
+    </div>
+</footer>
+</body>
+</html>
