@@ -120,29 +120,35 @@ $ php -v
 
 Si alguno no está activo: `sudo systemctl enable --now apache2` (o `mysql`).
 
-### 4. Abrir el puerto HTTP en el firewall
+### 4. Revisar el firewall
 
-> **Importante:** permita SSH **antes** de activar el firewall, o perderá la conexión con el servidor.
+Primero verificar si el firewall (`ufw`) está activo:
+
+```bash
+$ sudo ufw status
+```
+
+- Si responde **`Status: inactive`**: **dejarlo desactivado** por practicidad y pasar al paso 5.
+  No hace falta abrir ningún puerto ni ejecutar `ufw enable`.
+- Si responde **`Status: active`**: permitir SSH y HTTP para que el servidor siga accesible:
 
 ```bash
 $ sudo ufw allow OpenSSH
 $ sudo ufw allow 'Apache'
-$ sudo ufw enable
 $ sudo ufw status
 ```
 
-`ufw enable` advierte que puede cortar las conexiones SSH: responder `y` (SSH ya quedó permitido).
 El perfil `OpenSSH` abre el puerto 22 y el perfil `Apache` el puerto 80, que son los puertos
 **dentro** del servidor. No hace falta abrir en `ufw` su `PUERTO_SSH` ni su `PUERTO_HTTP`: esos se
 usan solo desde afuera y se redirigen a 22 y 80.
 
 ### 5. Copiar el proyecto al servidor
 
-**Opción A — con Git** (si el proyecto está publicado en un repositorio remoto):
+**Opción A — con Git**:
 
 ```bash
 $ cd ~
-$ git clone URL_DEL_REPOSITORIO web-final-acyso
+$ git clone https://github.com/cristtrav/web-final-acyso.git web-final-acyso
 ```
 
 **Opción B — con `scp`** (desde la computadora local, no desde el servidor):
@@ -392,7 +398,7 @@ Otros problemas:
 | Síntoma | Causa probable / solución |
 |---------|---------------------------|
 | Se ve la página "Apache2 Ubuntu Default Page" | No se copió el contenido de `public/` a `/var/www/html` (paso 8). |
-| La página no abre desde afuera, pero `curl localhost` funciona | Revisar que la dirección incluya su `PUERTO_HTTP` (`http://24.152.40.30:PUERTO_HTTP/`) y que el puerto 80 esté permitido en `ufw` (paso 4). |
+| La página no abre desde afuera, pero `curl localhost` funciona | Revisar que la dirección incluya su `PUERTO_HTTP` (`http://24.152.40.30:PUERTO_HTTP/`) y, si `ufw` está activo, que el puerto 80 esté permitido (paso 4). |
 | `nslookup DOMINIO` no devuelve `24.152.40.30` | Esperar unos minutos; si sigue igual, revisar en No-IP que el nombre coincida con el del documento y que la IP sea `24.152.40.30` (paso 12). |
 | La página abre con la IP y el puerto, pero no con el dominio | Revisar que el dominio creado en No-IP sea **exactamente** el del documento (el proxy inverso no reconoce otros nombres) y que se acceda **sin puerto**: `http://DOMINIO/` (paso 12). |
 | `ssh` responde *Connection refused* o *Connection timed out* | Falta `-p PUERTO_SSH` o el puerto es incorrecto: revisar el [documento de acceso](https://docs.google.com/spreadsheets/d/13Ro8UWIsQmJkRaazsV0QGnt91H6dOeHlJsW9FzFtzu8/edit?usp=sharing). |
